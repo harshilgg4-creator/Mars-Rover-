@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mars Rover – Mission Mars</title>
+
+<style>
+  body {
+    margin: 0;
+    background: #2b1b10;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+  }
+
+  h2 {
+    margin: 10px 0 0;
+  }
+
+  p {
+    margin: 5px 0 10px;
+  }
+
+  canvas {
+    background: linear-gradient(#9c4b28, #3a1d0f);
+    display: block;
+    margin: auto;
+    border: 3px solid #ff9933;
+  }
+</style>
+</head>
+
+<body>
+
+<h2>🚗 Mars Rover – Mission Mars</h2>
+<p>Arrow Keys = Move | E = Conduct Experiment</p>
+
+<canvas id="game" width="600" height="700"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+/* ===================== GAME STATE ===================== */
+let score = 0;
+let stability = 100;
+let gameOver = false;
+
+/* ===================== ROVER ===================== */
+const rover = {
+  x: 275,
+  y: 520,
+  w: 50,
+  h: 50,
+  speed: 6
+};
+
+/* ===================== OBJECT ARRAYS ===================== */
+let rocks = [];
+let pits = [];
+let samples = [];
+
+/* ===================== INPUT ===================== */
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+/* ===================== SPAWN OBJECTS ===================== */
+function spawnObjects() {
+  if (Math.random() < 0.025) {
+    rocks.push({ x: Math.random() * 560, y: -40, r: 25 });
+  }
+
+  if (Math.random() < 0.018) {
+    pits.push({ x: Math.random() * 520, y: -30, w: 80, h: 20 });
+  }
+
+  if (Math.random() < 0.025) {
+    samples.push({ x: Math.random() * 560, y: -20, taken: false });
+  }
+}
+
+/* ===================== DRAW FUNCTIONS ===================== */
+function drawRover() {
+  ctx.fillStyle = "lime";
+  ctx.fillRect(rover.x, rover.y, rover.w, rover.h);
+
+  // Wheels
+  ctx.fillStyle = "black";
+  ctx.fillRect(rover.x + 5, rover.y + rover.h - 6, 12, 6);
+  ctx.fillRect(rover.x + rover.w - 17, rover.y + rover.h - 6, 12, 6);
+}
+
+function drawRocks() {
+  ctx.fillStyle = "#555";
+  rocks.forEach(r => {
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.fill();
+    r.y += 2.5;
+  });
+}
+
+function drawPits() {
+  ctx.fillStyle = "#000";
+  pits.forEach(p => {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    p.y += 2.5;
+  });
+}
+
+function drawSamples() {
+  ctx.fillStyle = "yellow";
+  samples.forEach(s => {
+    if (!s.taken) {
+      ctx.fillRect(s.x, s.y, 12, 12);
+      s.y += 2.5;
+    }
+  });
+}
+
+/* ===================== COLLISIONS ===================== */
+function checkCollisions() {
+  rocks.forEach((r, i) => {
+    if (
+      rover.x < r.x + r.r &&
+      rover.x + rover.w > r.x - r.r &&
+      rover.y < r.y + r.r &&
+      rover.y + rover.h > r.y - r.r
+    ) {
+      stability -= 15;
+      rocks.splice(i, 1);
+    }
+  });
+
+  pits.forEach((p, i) => {
+    if (
+      rover.x < p.x + p.w &&
+      rover.x + rover.w > p.x &&
+      rover.y < p.y + p.h &&
+      rover.y + rover.h > p.y
+    ) {
+      stability -= 25;
+      pits.splice(i, 1);
+    }
+  });
+}
+
+/* ===================== EXPERIMENT ===================== */
+function conductExperiment() {
+  samples.forEach(s => {
+    if (
+      !s.taken &&
+      Math.abs(rover.x - s.x) < 30 &&
+      Math.abs(rover.y - s.y) < 30
+    ) {
+      s.taken = true;
+      score += 10;
+    }
+  });
+}
+
+/* ===================== UI ===================== */
+function drawUI() {
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+  ctx.fillText("Stability: " + stability + "%", 450, 20);
+}
+
+/* ===================== GAME LOOP ===================== */
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (gameOver) {
+    ctx.fillStyle = "red";
+    ctx.font = "40px Arial";
+    ctx.fillText("MISSION FAILED", 170, 340);
+    ctx.font = "20px Arial";
+    ctx.fillText("Final Score: " + score, 235, 380);
+    return;
+  }
+
+  // Movement
+  if (keys["ArrowLeft"] && rover.x > 0) rover.x -= rover.speed;
+  if (keys["ArrowRight"] && rover.x < canvas.width - rover.w) rover.x += rover.speed;
+  if (keys["ArrowUp"] && rover.y > 40) rover.y -= rover.speed;
+  if (keys["ArrowDown"] && rover.y < canvas.height - rover.h) rover.y += rover.speed;
+
+  // Experiment
+  if (keys["e"] || keys["E"]) {
+    conductExperiment();
+    keys["e"] = keys["E"] = false;
+  }
+
+  spawnObjects();
+  drawRover();
+  drawRocks();
+  drawPits();
+  drawSamples();
+  checkCollisions();
+  drawUI();
+
+  if (stability <= 0) gameOver = true;
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
